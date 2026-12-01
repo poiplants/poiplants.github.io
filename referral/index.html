@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ポイプランツ - 育てて、売って、ポイントゲット！</title>
 
-<!-- OGP -->
+<!-- OGP（XやLINEはここを直接読むので、金額は書かない。金額が変わっても古くならないように） -->
 <meta property="og:title" content="ポイプランツ - 育てて、売って、ポイントゲット！">
-<meta property="og:description" content="植物を育ててコインを集めよう！Amazonギフト券などに交換できるよ♪ 紹介コードで登録すると+500コイン！">
+<meta property="og:description" content="植物を育ててコインを集めよう！Amazonギフト券などに交換できるよ♪ 紹介コードで登録するとボーナスコインがもらえる！">
 <meta property="og:image" content="https://poiplants.github.io/poi_plants_1200x630.png?v=2">
 <meta property="og:url" content="https://poiplants.github.io/referral/">
 <meta property="og:type" content="website">
@@ -54,6 +54,11 @@
     color: #2e8b2e;
     font-size: 22px;
   }
+  .bonus {
+    font-size: 15px;
+    font-weight: bold;
+    margin-top: 8px;
+  }
   .store-button {
     display: inline-block;
     background: #2e8b2e;
@@ -69,13 +74,14 @@
 </head>
 <body>
   <div class="container">
-    <img class="hero" src="https://poiplants.github.io/poi_plants_1200x630.png" alt="ポイプランツ">
+    <img class="hero" src="https://poiplants.github.io/poi_plants_1200x630.png?v=2" alt="ポイプランツ">
     <h1>育てて、売って、ポイントゲット！</h1>
     <p>植物を育ててコインを集めよう！<br>Amazonギフト券などに交換できるよ♪</p>
 
     <div class="code-box" id="codeBox" style="display:none;">
       紹介コード<br>
       <span id="codeText"></span>
+      <div class="bonus" id="bonusText">登録するとボーナスコインがもらえます</div>
     </div>
 
     <a class="store-button" id="storeLink" href="https://apps.apple.com/jp/app/id6767792230">
@@ -90,6 +96,20 @@
       document.getElementById("codeText").textContent = code;
       document.getElementById("codeBox").style.display = "block";
     }
+
+    // 紹介コードで登録したときにもらえるコインを、アプリと同じ Firestore の設定（config/referralSettings）から読む
+    // 読めなかったときは「ボーナスコインがもらえます」のまま（金額を書かない）
+    fetch("https://firestore.googleapis.com/v1/projects/poiplants/databases/(default)/documents/config/referralSettings")
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (doc) {
+        if (!doc || !doc.fields || !doc.fields.referredBonus) return;
+        const f = doc.fields.referredBonus;
+        const amount = Number(f.integerValue != null ? f.integerValue : f.doubleValue);
+        if (!Number.isFinite(amount) || amount <= 0 || amount > 100000) return;
+        document.getElementById("bonusText").textContent =
+          "このコードで登録すると +" + amount.toLocaleString("ja-JP") + "コイン！";
+      })
+      .catch(function () {});
   </script>
 </body>
 </html>
